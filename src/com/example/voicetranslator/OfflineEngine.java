@@ -29,6 +29,9 @@ public class OfflineEngine {
     private OfflineRecognizer translatorAsr;    // 中文 translate -> 英文
     private OfflineTts tts;
 
+    // 初始化诊断：记录每个组件的失败原因，便于在界面上定位问题
+    private final StringBuilder initLog = new StringBuilder();
+
     public static final int SID_ZH_FEMALE = 47;
     public static final int SID_EN_FEMALE = 3;
 
@@ -37,13 +40,25 @@ public class OfflineEngine {
     }
 
     public void init() {
+        initLog.setLength(0);
         try { recognizerEn = buildRecognizer("en", "transcribe"); Log.i(TAG, "ASR-en 就绪"); }
-        catch (Throwable e) { Log.e(TAG, "ASR-en 失败: " + e.getMessage(), e); }
+        catch (Throwable e) { String m = "ASR-en 失败: " + e; Log.e(TAG, m, e); initLog.append(m).append("\n"); }
         try { recognizerZh = buildRecognizer("zh", "transcribe"); Log.i(TAG, "ASR-zh 就绪"); }
-        catch (Throwable e) { Log.e(TAG, "ASR-zh 失败: " + e.getMessage(), e); }
+        catch (Throwable e) { String m = "ASR-zh 失败: " + e; Log.e(TAG, m, e); initLog.append(m).append("\n"); }
         try { translatorAsr = buildRecognizer("zh", "translate"); Log.i(TAG, "ASR-translate 就绪"); }
-        catch (Throwable e) { Log.e(TAG, "ASR-translate 失败: " + e.getMessage(), e); }
+        catch (Throwable e) { String m = "ASR-translate 失败: " + e; Log.e(TAG, m, e); initLog.append(m).append("\n"); }
         initTts();
+    }
+
+    /** 返回初始化诊断信息（成功组件与失败原因），供界面显示 */
+    public String getInitReport() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("ASR(英): ").append(recognizerEn != null ? "OK" : "失败");
+        sb.append(" | ASR(中): ").append(recognizerZh != null ? "OK" : "失败");
+        sb.append(" | 中译英: ").append(translatorAsr != null ? "OK" : "失败");
+        sb.append(" | TTS: ").append(tts != null ? "OK" : "失败");
+        if (initLog.length() > 0) sb.append("\n").append(initLog);
+        return sb.toString();
     }
 
     private OfflineRecognizer buildRecognizer(String language, String task) {
@@ -84,7 +99,9 @@ public class OfflineEngine {
             tts = new OfflineTts(assets, config);
             Log.i(TAG, "TTS 就绪，说话人数=" + tts.numSpeakers());
         } catch (Throwable e) {
-            Log.e(TAG, "TTS 失败: " + e.getMessage(), e);
+            String m = "TTS 失败: " + e;
+            Log.e(TAG, m, e);
+            initLog.append(m).append("\n");
         }
     }
 

@@ -77,7 +77,12 @@ cp "$PROJ/jniLibs/arm64-v8a/"*.so "$STAGE/lib/arm64-v8a/"
 cp "$PROJ/jniLibs/armeabi-v7a/"*.so "$STAGE/lib/armeabi-v7a/"
 cp -r "$PROJ/assets" "$STAGE/assets"
 cd "$STAGE"
-zip -q -r "$BUILD/unsigned.apk" classes*.dex lib assets
+# dex 与 native lib 用默认压缩
+zip -q -r "$BUILD/unsigned.apk" classes*.dex lib
+# 关键：assets 里的模型必须 Stored(-0) 不压缩。
+# sherpa-onnx JNI 用 AAsset_getBuffer() 读取模型，该 API 只能映射未压缩 asset；
+# 压缩文件返回 NULL 会导致 ASR/TTS 初始化失败（"离线引擎尚未就绪"）。
+zip -q -r -0 "$BUILD/unsigned.apk" assets
 cd /
 
 echo "[7/9] 生成签名密钥..."

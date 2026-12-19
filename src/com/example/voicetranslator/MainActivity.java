@@ -86,7 +86,11 @@ public class MainActivity extends Activity {
                 final java.io.File modelRoot = ModelExtractor.ensureExtracted(MainActivity.this);
                 // 3) 初始化 sherpa 离线 ASR/TTS
                 OfflineEngine eng = new OfflineEngine(getAssets());
-                eng.init();
+                try {
+                    eng.init();
+                } catch (Throwable e) {
+                    android.util.Log.e(TAG, "离线引擎初始化异常: " + e.getMessage(), e);
+                }
                 offline = eng;
                 // 4) 初始化 NLLB 离线翻译
                 try {
@@ -103,6 +107,7 @@ public class MainActivity extends Activity {
                     android.util.Log.e(TAG, "NLLB 初始化失败: " + e.getMessage(), e);
                 }
                 final boolean ok = eng.isAsrReady() && eng.isTtsReady();
+                final String report = eng.getInitReport();
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         engineReady = ok;
@@ -110,8 +115,9 @@ public class MainActivity extends Activity {
                             setStatus("离线引擎就绪（识别·翻译·合成全在本机）", R.color.success);
                             updateHistory("内置引擎已就绪 · 全程无需联网");
                         } else {
-                            setStatus("离线引擎加载失败，请查看日志", R.color.listening);
-                            Toast.makeText(MainActivity.this, "离线模型加载失败", Toast.LENGTH_LONG).show();
+                            setStatus("离线引擎加载失败", R.color.listening);
+                            tvEngine.setText(report);
+                            Toast.makeText(MainActivity.this, "离线模型加载失败：" + report, Toast.LENGTH_LONG).show();
                         }
                     }
                 });
