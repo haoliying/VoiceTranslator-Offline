@@ -56,7 +56,7 @@ GitHub 对单文件有 100MB 限制，以下 5 个模型文件未包含在仓库
 | `assets/model/nllb/encoder_model_quantized.onnx` | 146 MB | 翻译 |
 | `assets/model/tts/model.int8.onnx` | 109 MB | TTS |
 
-> 想直接安装？Releases 里也有编译好的 `实时语音翻译-全离线版.apk`（约 718MB）。
+> 想直接安装？Releases 里也有编译好的 `VoiceTranslator-Offline.apk`（约 718MB）。
 
 ## 构建方法
 
