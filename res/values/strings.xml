@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">实时语音翻译</string>
+    <string name="settings_title">设置</string>
+
+    <string name="mode_en_zh">英文 → 中文</string>
+    <string name="mode_zh_en">中文 → 英文</string>
+
+    <string name="status_idle">点击下方麦克风开始说话</string>
+    <string name="status_listening">正在聆听… 再点一次完成</string>
+    <string name="status_recognizing">正在识别语音…</string>
+    <string name="status_translating">正在翻译…</string>
+    <string name="status_speaking">正在播报译文…</string>
+    <string name="status_error">出错了，请重试</string>
+
+    <string name="heard_label">识别原文</string>
+    <string name="translated_label">翻译结果</string>
+    <string name="heard_hint">你说的话会显示在这里</string>
+    <string name="translated_hint">译文会显示在这里并自动播出</string>
+
+    <string name="auto_speak">自动播报译文</string>
+    <string name="continuous_mode">连续对话模式</string>
+    <string name="clear_history">清空记录</string>
+    <string name="history_label">最近记录</string>
+
+    <string name="settings_provider">翻译服务</string>
+    <string name="settings_baidu_appid">百度翻译 AppID</string>
+    <string name="settings_baidu_key">百度翻译密钥</string>
+    <string name="settings_custom_url">自定义接口地址</string>
+    <string name="settings_custom_url_hint">返回 JSON：{\"translatedText\":\"译文\"}</string>
+    <string name="settings_tts_rate">语速</string>
+    <string name="settings_tts_pitch">音调</string>
+    <string name="settings_test">测试翻译连接</string>
+    <string name="settings_save">保存</string>
+    <string name="settings_reset">恢复默认</string>
+    <string name="settings_note">免费接口无需密钥；若提示限额，可填写自己的百度翻译密钥或在下方配置自定义接口。</string>
+
+    <string name="permission_needed">需要麦克风权限才能采集语音</string>
+    <string name="permission_denied">麦克风权限被拒绝，请在系统设置中开启</string>
+    <string name="tts_init_fail">语音合成初始化失败，请检查系统 TTS 引擎</string>
+    <string name="no_speech">未识别到语音，请重试</string>
+    <string name="translation_failed">翻译失败，请检查网络或翻译服务配置</string>
+
+    <string-array name="provider_entries">
+        <item>自动（推荐）</item>
+        <item>Google 翻译</item>
+        <item>MyMemory</item>
+        <item>有道翻译</item>
+        <item>百度翻译（需密钥）</item>
+        <item>自定义接口</item>
+    </string-array>
+    <string-array name="provider_values">
+        <item>auto</item>
+        <item>google</item>
+        <item>mymemory</item>
+        <item>youdao</item>
+        <item>baidu</item>
+        <item>custom</item>
+    </string-array>
+</resources>

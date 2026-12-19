@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 允许连接用户自定义的局域网/HTTP 翻译接口 -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
