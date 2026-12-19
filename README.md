@@ -14,7 +14,9 @@
 | 语音识别 ASR | sherpa-onnx + Whisper base int8 | 内置，显式指定源语言；中→英使用 `task=translate` 直接输出英文 |
 | 机器翻译 MT | NLLB-200 distilled 600M int8 (ONNX) | 内置离线翻译，英文→中文方向；纯 Java BPE 分词 |
 | 语音合成 TTS | Kokoro int8 multi-lang | 内置，中英文音色，AudioTrack 播放 PCM |
-| 运行时 | ORT Java 1.28.0 + sherpa-onnx Android AAR 2.0.4 | native so 随 APK 提供 arm64-v8a / armeabi-v7a |
+| 运行时 | ORT Java 1.28.0 + sherpa-onnx Android AAR 2.0.4 | native so 随 APK 提供 arm64-v8a / armeabi-v7a；ORT native 库统一用 1.28.2 |
+
+> **符号版本注意**：sherpa-onnx 2.0.4 的 JNI 引用 `OrtGetApiBase@VERS_1.28.2`，必须搭配导出该版本的 `libonnxruntime.so`（随 sherpa AAR 提供）。仓库内 `assets/ortlibs/*/libonnxruntime4j_jni.so` 的版本引用已等长改写为 1.28.2，保证与 ORT Java 1.28.0 的 C API 调用兼容。切勿把 `libonnxruntime.so` 换成只有 1.28.0 节点的版本，否则会报 `cannot locate symbol "OrtGetApiBase"`。
 
 无 Gradle、无 AndroidX，纯手工用 Android SDK build-tools 编译打包。
 
@@ -72,7 +74,7 @@ GitHub 对单文件有 100MB 限制，以下 5 个模型文件未包含在仓库
 ## 安装说明
 
 - 支持 Android 5.0（API 21）及以上，arm64-v8a / armeabi-v7a；
-- 安装包约 718MB，首次启动需解压模型到内部目录，请预留充足存储并耐心等待；
+- 安装包约 971MB（模型以 Stored 不压缩方式打入，满足 sherpa-onnx 的 `AAsset_getBuffer` 要求），首次启动需解压模型到内部目录，请预留充足存储并耐心等待；
 - 使用调试签名（debug.jks），仅供学习交流；
 - 需要麦克风权限；翻译与合成全程离线，无需联网。
 
