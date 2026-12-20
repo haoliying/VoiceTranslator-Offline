@@ -84,91 +84,79 @@ public class NllbTranslator {
             }
 
             // ---------- decoder 自回归 ----------
-            // past[l][kv][0]=decoder K/V(递推), [1]=encoder K/V(仅首步保存)
-            float[][][][] past = new float[NUM_LAYERS][2][2][];
-            int pastDecLen = 0;
-            int curTok = EOS_ID;               // 首步输入 EOS
+            // 采用「全量重算」解码：每步把完整 decoder 序列喂入，use_cache_branch=false、past 全空。
+            // 该 merged decoder 的 KV-cache 分支索引/维度极易出错，实测全量重算才与
+            // HuggingFace 官方 generate 结果一致。短句下输入序列很短，性能可接受。
+            // 首步 decoder 输入必须为 [EOS, 目标语言token] 两个 token（不是单个 EOS），
+            // 这样模型才会从第 0 步就走目标语言的正确分布（如 hello->您好）。
             int tgtLangId = tokenizer.tokenToId(tgtLang);
-            boolean firstStep = true;
+            int[] decSeq = new int[MAX_TOKENS + 2];
+            int decLen = 2;
+            decSeq[0] = EOS_ID;
+            decSeq[1] = tgtLangId;
             int[] outIds = new int[MAX_TOKENS];
             int outLen = 0;
 
-            for (int step = 0; step < MAX_TOKENS; step++) {
-                Map<String, OnnxTensor> feed = new HashMap<>();
-                OnnxTensor decIds = OnnxTensor.createTensor(env, LongBuffer.wrap(new long[]{curTok}), new long[]{1, 1});
-                OnnxTensor encMaskT = OnnxTensor.createTensor(env, LongBuffer.wrap(ones), new long[]{1, seqLen});
-                OnnxTensor hsT = OnnxTensor.createTensor(env, FloatBuffer.wrap(hidden), new long[]{1, seqLen, HIDDEN});
-                ByteBuffer ub = ByteBuffer.allocate(1);
-                ub.put((byte) (step > 0 ? 1 : 0));
-                ub.flip();
-                OnnxTensor useCacheT = OnnxTensor.createTensor(env, ub, new long[]{1}, OnnxJavaType.BOOL);
-                feed.put("input_ids", decIds);
-                feed.put("encoder_attention_mask", encMaskT);
-                feed.put("encoder_hidden_states", hsT);
-                feed.put("use_cache_branch", useCacheT);
-
-                for (int l = 0; l < NUM_LAYERS; l++) {
-                    for (int kv = 0; kv < 2; kv++) {
-                        String kn = kv == 0 ? ".key" : ".value";
-                        float[] d = past[l][kv][0];
-                        if (d == null) d = new float[0];
-                        feed.put("past_key_values." + l + ".decoder" + kn,
-                                OnnxTensor.createTensor(env, FloatBuffer.wrap(d),
-                                        new long[]{1, NUM_HEADS, pastDecLen, HEAD_DIM}));
-                        float[] e = past[l][kv][1];
-                        if (e == null) e = new float[0];
-                        int elen = e.length / (NUM_HEADS * HEAD_DIM);
-                        feed.put("past_key_values." + l + ".encoder" + kn,
-                                OnnxTensor.createTensor(env, FloatBuffer.wrap(e),
-                                        new long[]{1, NUM_HEADS, elen, HEAD_DIM}));
-                    }
+            // 预建不变的张量：encoder mask / hidden states / use_cache=false / 空 past
+            OnnxTensor encMaskT = OnnxTensor.createTensor(env, LongBuffer.wrap(ones), new long[]{1, seqLen});
+            OnnxTensor hsT = OnnxTensor.createTensor(env, FloatBuffer.wrap(hidden), new long[]{1, seqLen, HIDDEN});
+            ByteBuffer ub = ByteBuffer.allocate(1);
+            ub.put((byte) 0); // use_cache_branch = false
+            ub.flip();
+            OnnxTensor useCacheT = OnnxTensor.createTensor(env, ub, new long[]{1}, OnnxJavaType.BOOL);
+            // 空 KV：形状 [1,16,0,64]
+            Map<String, OnnxTensor> emptyPast = new HashMap<>();
+            float[] zero = new float[0];
+            for (int l = 0; l < NUM_LAYERS; l++) {
+                for (int kv = 0; kv < 2; kv++) {
+                    String kn = kv == 0 ? ".key" : ".value";
+                    emptyPast.put("past_key_values." + l + ".decoder" + kn,
+                            OnnxTensor.createTensor(env, FloatBuffer.wrap(zero), new long[]{1, NUM_HEADS, 0, HEAD_DIM}));
+                    emptyPast.put("past_key_values." + l + ".encoder" + kn,
+                            OnnxTensor.createTensor(env, FloatBuffer.wrap(zero), new long[]{1, NUM_HEADS, 0, HEAD_DIM}));
                 }
+            }
 
-                int nextTok;
-                try (OrtSession.Result res = decoder.run(feed)) {
-                    FloatBuffer lb = ((OnnxTensor) res.get(0)).getFloatBuffer();
-                    float[] logits = new float[lb.remaining()];
-                    lb.get(logits);
-                    int best = 0;
-                    float max = logits[0];
-                    for (int i = 1; i < logits.length; i++) {
-                        if (logits[i] > max) { max = logits[i]; best = i; }
-                    }
-                    nextTok = best;
+            try {
+                for (int step = 0; step < MAX_TOKENS; step++) {
+                    Map<String, OnnxTensor> feed = new HashMap<>();
+                    long[] decArr = new long[decLen];
+                    for (int i = 0; i < decLen; i++) decArr[i] = decSeq[i];
+                    OnnxTensor decIds = OnnxTensor.createTensor(env, LongBuffer.wrap(decArr), new long[]{1, decLen});
+                    feed.put("input_ids", decIds);
+                    feed.put("encoder_attention_mask", encMaskT);
+                    feed.put("encoder_hidden_states", hsT);
+                    feed.put("use_cache_branch", useCacheT);
+                    feed.putAll(emptyPast);
 
-                    // 更新 decoder K/V（每步递推）；encoder K/V 仅首步保存
-                    for (int l = 0; l < NUM_LAYERS; l++) {
-                        for (int kv = 0; kv < 2; kv++) {
-                            FloatBuffer pb = ((OnnxTensor) res.get(1 + l * 4 + kv)).getFloatBuffer();
-                            float[] pv = new float[pb.remaining()];
-                            pb.get(pv);
-                            past[l][kv][0] = pv;
-                            if (step == 0) {
-                                FloatBuffer eb = ((OnnxTensor) res.get(3 + l * 4 + kv)).getFloatBuffer();
-                                float[] ev = new float[eb.remaining()];
-                                eb.get(ev);
-                                past[l][kv][1] = ev;
-                            }
+                    int nextTok;
+                    try (OrtSession.Result res = decoder.run(feed)) {
+                        FloatBuffer lb = ((OnnxTensor) res.get(0)).getFloatBuffer();
+                        float[] logits = new float[lb.remaining()];
+                        lb.get(logits);
+                        // logits 形状 [1, decLen, vocab]，取最后一个位置的分布
+                        int vocab = logits.length / decLen;
+                        int base = (decLen - 1) * vocab;
+                        int best = 0;
+                        float max = logits[base];
+                        for (int i = 1; i < vocab; i++) {
+                            if (logits[base + i] > max) { max = logits[base + i]; best = i; }
                         }
+                        nextTok = best;
+                    } finally {
+                        // 只关闭每步新建的 decIds；其余为循环外共享张量，不能在此关闭
+                        decIds.close();
                     }
-                    pastDecLen++;
-                } finally {
-                    decIds.close();
-                    encMaskT.close();
-                    hsT.close();
-                    useCacheT.close();
-                    OnnxValue.close(feed);
-                }
 
-                if (firstStep) {
-                    // 强制目标语言 token 作为第一个生成 token
-                    nextTok = tgtLangId;
-                    firstStep = false;
-                } else {
                     if (nextTok == EOS_ID) break;
                     outIds[outLen++] = nextTok;
+                    decSeq[decLen++] = nextTok; // 追加到 decoder 序列，下一步全量重算
                 }
-                curTok = nextTok;
+            } finally {
+                encMaskT.close();
+                hsT.close();
+                useCacheT.close();
+                OnnxValue.close(emptyPast);
             }
 
             int[] resultIds = new int[outLen];

@@ -12,7 +12,7 @@
 | 环节 | 方案 | 说明 |
 |------|------|------|
 | 语音识别 ASR | sherpa-onnx + Whisper base int8 | 内置，显式指定源语言；中→英使用 `task=translate` 直接输出英文 |
-| 机器翻译 MT | NLLB-200 distilled 600M int8 (ONNX) | 内置离线翻译，英文→中文方向；纯 Java BPE 分词 |
+| 机器翻译 MT | NLLB-200 distilled 600M int8 (ONNX) | 内置离线翻译，英文→中文方向；纯 Java BPE 分词；decoder 用 [EOS,目标语言] 首步 + 全量重算解码，与 HuggingFace 官方结果一致 |
 | 语音合成 TTS | Kokoro int8 multi-lang | 内置，中英文音色，AudioTrack 播放 PCM |
 | 运行时 | ORT Java 1.28.0 + sherpa-onnx Android AAR 2.0.4 | native so 随 APK 提供 arm64-v8a / armeabi-v7a；ORT native 库统一用 1.28.2 |
 
