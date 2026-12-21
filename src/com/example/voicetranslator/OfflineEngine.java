@@ -123,7 +123,9 @@ public class OfflineEngine {
         if (rec == null) return null;
         try {
             OfflineStream stream = rec.createStream();
-            stream.acceptWaveform(samples, samples.length);
+            // 第二个参数是采样率(Hz)，不是样本数！采样率错误会触发内部重采样，
+            // 把正常语速压快数倍导致识别乱码。录音固定为 16kHz。
+            stream.acceptWaveform(samples, 16000);
             rec.decode(stream);
             OfflineRecognizerResult result = rec.getResult(stream);
             stream.release();
