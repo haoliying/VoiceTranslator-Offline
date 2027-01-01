@@ -62,14 +62,25 @@
             android:layout_marginTop="20dp">
 
             <Button
+                android:id="@+id/btnModeAuto"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="@string/mode_auto"
+                android:textSize="14sp"
+                android:textColor="#FFFFFF"
+                android:background="@drawable/bg_mode_selected"
+                android:stateListAnimator="@null" />
+
+            <Button
                 android:id="@+id/btnModeEnZh"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:text="@string/mode_en_zh"
                 android:textSize="14sp"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/bg_mode_selected"
+                android:textColor="@color/text_sub"
+                android:background="@drawable/bg_mode_unselected"
                 android:stateListAnimator="@null" />
 
             <Button

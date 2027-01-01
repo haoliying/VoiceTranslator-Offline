@@ -8,6 +8,7 @@ public final class Constants {
     public static final String LANG_ZH = "zh";
 
     // 模式
+    public static final int MODE_AUTO = 2;       // 自动判断中英文并互译（默认）
     public static final int MODE_EN_TO_ZH = 0;
     public static final int MODE_ZH_TO_EN = 1;
 

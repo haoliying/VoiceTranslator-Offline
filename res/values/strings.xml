@@ -3,8 +3,9 @@
     <string name="app_name">实时语音翻译</string>
     <string name="settings_title">设置</string>
 
-    <string name="mode_en_zh">英文 → 中文</string>
-    <string name="mode_zh_en">中文 → 英文</string>
+    <string name="mode_auto">自动互译</string>
+    <string name="mode_en_zh">英 → 中</string>
+    <string name="mode_zh_en">中 → 英</string>
 
     <string name="status_idle">点击下方麦克风开始说话</string>
     <string name="status_listening">正在聆听… 再点一次完成</string>

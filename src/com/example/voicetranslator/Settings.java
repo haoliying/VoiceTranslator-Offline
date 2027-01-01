@@ -71,7 +71,7 @@ public class Settings {
     }
 
     public int getMode() {
-        return prefs.getInt(Constants.PREF_MODE, Constants.MODE_EN_TO_ZH);
+        return prefs.getInt(Constants.PREF_MODE, Constants.MODE_AUTO);
     }
 
     public void setMode(int mode) {
